@@ -11,4 +11,4 @@ test:
 lint:
 	$(PY) -m ruff check . && $(PY) -m ruff format --check .
 clean:
-	rm -rf .pytest_cache results/*.json results/*.md
+	rm -rf .pytest_cache results/*.json results/*.md results/*.csv

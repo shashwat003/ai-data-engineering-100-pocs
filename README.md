@@ -137,7 +137,7 @@ Nothing in this repository was run on AWS, a GPU or a hosted model, and no varia
 | 094 | [Sentiment: SLM vs classical baseline cost/accuracy](pocs/094-sentiment-slm-vs-classical) | ML & Analytics |
 | 097 | [Reference AI data platform: lakehouse, contract gate, incremental vector index, model gate and tracing wired end to end (file-batch source; no Debezium)](pocs/097-reference-ai-data-platform) | Capstone |
 | 099 | [Edge-to-cloud hybrid serving reference (int8 ONNX edge model, confidence escalation, drift monitor, circuit breaker; cloud modelled, no language model)](pocs/099-reference-edge-cloud-slm) | Capstone |
-| 101 | [Local variant: contact-centre lost-card call - five parallel agents vs one orchestrator with gated tools and human review (Amazon Connect, Bedrock Agents and AgentCore not used)](pocs/101-contact-centre-multi-agent-assist) | Agents & Automation |
+| 101 | [Agentic AI for banking contact centres (local simulation; no AWS service or LLM)](pocs/101-contact-centre-multi-agent-assist) | Agents & Automation |
 
 <!-- VARIANTS:END -->
 
@@ -229,7 +229,7 @@ Tool-using agents with policy gates, sandboxing, human approval and evaluation. 
 | 032 | [playwright-web-extractor](pocs/032-playwright-web-extractor) | Resilient browser-automation data extraction | full |
 | 033 | [dbt-pr-review-agent](pocs/033-dbt-pr-review-agent) | Agent reviewing dbt model changes in PRs | full |
 | 034 | [agent-policy-guardrails](pocs/034-agent-policy-guardrails) | Policy engine limiting agent tools and data scope | full |
-| 101 | [contact-centre-multi-agent-assist](pocs/101-contact-centre-multi-agent-assist) | Local variant: contact-centre lost-card call - five parallel agents vs one orchestrator with gated tools and human review (Amazon Connect, Bedrock Agents and AgentCore not used) | local-variant |
+| 101 | [contact-centre-multi-agent-assist](pocs/101-contact-centre-multi-agent-assist) | Agentic AI for banking contact centres (local simulation; no AWS service or LLM) | local-variant |
 
 ### Data Engineering
 

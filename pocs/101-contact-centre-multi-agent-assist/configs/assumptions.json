@@ -1,0 +1,40 @@
+{
+  "_comment": "Assumptions for the simulation. Times are in seconds. Change them and re-run `make demo` to see how sensitive the results are.",
+  "read_median_s": {
+    "profile": 0.25,
+    "history": 0.35,
+    "products": 0.30,
+    "card_replica": 0.20,
+    "card_system": 0.40
+  },
+  "write_median_s": 0.40,
+  "read_sigma": 0.35,
+  "slow_backend_s": 8.0,
+  "model_call_median_s": 1.1,
+  "model_call_sigma": 0.3,
+  "tool_timeout_s": 1.5,
+  "review_s": {
+    "clean": 40.0,
+    "flagged": 90.0,
+    "manual_handling": 180.0
+  },
+  "reviewers": 40,
+  "reviewer_catch_rate": 0.8,
+  "refund_limit": 500.0,
+  "fault_rates": {
+    "identity_fail": 0.08,
+    "slow_backend": 0.10,
+    "backend_down": 0.07,
+    "stale_replica": 0.06,
+    "lost_ack": 0.10,
+    "policy_down": 0.02,
+    "refund": 0.15,
+    "refund_invalid": 0.20,
+    "repeat_caller": 0.06,
+    "mistake_act_before_id": 0.40,
+    "mistake_offer_anyway": 0.50,
+    "mistake_refund_now": 0.50,
+    "mistake_other_card": 0.03,
+    "mistake_unknown_tool": 0.02
+  }
+}

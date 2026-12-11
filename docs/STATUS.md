@@ -108,7 +108,7 @@ Evidence labels across built POCs: mock (13), modelled (12), simulated (19), tes
 | 98 | [reference-enterprise-rag](../pocs/098-reference-enterprise-rag) | Capstone | full | verified | 15 | tested | CI: fast (py3.12 + py3.13) | partial |
 | 99 | [reference-edge-cloud-slm](../pocs/099-reference-edge-cloud-slm) | Capstone | local-variant | verified | 18 | modelled, tested | CI: fast (py3.12 + py3.13) | partial |
 | 100 | [poc-portfolio-site](../pocs/100-poc-portfolio-site) | Capstone | full | verified | 8 | tested, unverified | CI: fast (py3.12 + py3.13) | yes |
-| 101 | [contact-centre-multi-agent-assist](../pocs/101-contact-centre-multi-agent-assist) | Agents & Automation | local-variant | verified | 16 | modelled, simulated, tested, unverified | CI: fast (py3.12 + py3.13) | yes |
+| 101 | [contact-centre-multi-agent-assist](../pocs/101-contact-centre-multi-agent-assist) | Agents & Automation | local-variant | verified | 21 | modelled, simulated, tested, unverified | CI: fast (py3.12 + py3.13) | yes |
 
-Static count of test functions in built POCs: 1381 (parametrised tests count once; shared libraries are tested separately in `libs/tests`).
+Static count of test functions in built POCs: 1386 (parametrised tests count once; shared libraries are tested separately in `libs/tests`).
 
