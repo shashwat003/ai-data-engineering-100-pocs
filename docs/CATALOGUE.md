@@ -62,7 +62,7 @@
 | 32 | `playwright-web-extractor` | Resilient browser-automation data extraction | Playwright (Chromium), Pydantic | yes | 3 | full | built |
 | 33 | `dbt-pr-review-agent` | Agent reviewing dbt model changes in PRs | Python, sqlglot, dbt-duckdb (ground truth) | yes | 3 | full | built |
 | 34 | `agent-policy-guardrails` | Policy engine limiting agent tools and data scope | OPA/Rego, Python | yes | 2 | full | built |
-| 101 | `contact-centre-multi-agent-assist` | Agentic AI for banking contact centres (local simulation; no AWS service or LLM) | Python standard library; own discrete-event simulator, rule-based agents, tool gateway and policy engine | yes | 4 | local-variant | built |
+| 101 | `contact-centre-multi-agent-assist` | Agentic AI for banking contact centres (local simulation; no AWS service or LLM) | Python standard library for the simulator (own discrete-event engine, rule-based agents, tool gateway and policy engine); pytest and Ruff for tests and linting | yes | 4 | local-variant | built |
 
 ## Data Engineering
 

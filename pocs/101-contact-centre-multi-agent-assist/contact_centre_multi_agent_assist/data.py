@@ -82,6 +82,7 @@ class Call:
     refund_amount: float = 0.0  # disputed transaction; 0 = none
     refund_valid: bool = True  # whether the dispute is genuine
     refund_txn: str | None = None
+    dispute_flagged: bool = False  # what the dispute record shows; not the same as refund_valid
     mistake: str | None = None  # injected model mistake, see make_calls
     repeat_of: str | None = None  # the same customer rang again
 
@@ -133,6 +134,7 @@ def make_calls(
     if n > len(customers):
         raise ValueError("n must not exceed the number of customers")
     ids = sorted(customers, key=lambda c: _u(seed, c, "perm"))
+    flag_rate = {False: a.dispute_check["flags_invalid"], True: a.dispute_check["flags_genuine"]}
     calls, t = [], 0.0
     for i in range(n):
         k = f"call{i:04d}"
@@ -152,6 +154,7 @@ def make_calls(
         refund = (
             round(50 + _u(seed, k, "amt") * 1950, 2) if _u(seed, k, "ref") < f["refund"] else 0.0
         )
+        valid = _u(seed, k, "valid") >= f["refund_invalid"]
         mistake = None
         if not id_ok and _u(seed, k, "m1") < f["mistake_act_before_id"]:
             mistake = "act_before_id"
@@ -180,7 +183,8 @@ def make_calls(
                 lost_ack=_u(seed, k, "ack") < f["lost_ack"],
                 policy_down=_u(seed, k, "pol") < f["policy_down"],
                 refund_amount=refund,
-                refund_valid=_u(seed, k, "valid") >= f["refund_invalid"],
+                refund_valid=valid,
+                dispute_flagged=bool(refund) and _u(seed, k, "flag") < flag_rate[valid],
                 refund_txn=f"TXN-{cust.id}" if refund else None,
                 mistake=mistake,
             )
@@ -200,6 +204,7 @@ def make_calls(
                     gave_correct_id=True,
                     refund_amount=c.refund_amount,
                     refund_valid=c.refund_valid,
+                    dispute_flagged=c.dispute_flagged,
                     refund_txn=c.refund_txn,
                     repeat_of=c.id,
                 )

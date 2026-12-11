@@ -7,8 +7,9 @@ Rules written into prompts or agent code can be skipped by a model mistake. The 
 
 ## Decision
 - Only registered tools are allowed; anything else is refused.
+- Each tool has a fixed set of parameters. A call with a missing, unexpected or empty parameter is refused, so card tools always name the card.
 - Reads and writes need a verified identity, and a card must belong to the verified customer.
-- Refund amounts must be positive, finite and no more than the disputed amount.
+- Refund amounts must be numbers (not booleans or text), positive, finite and no more than the disputed amount.
 - Refunds above the limit need a reviewer approval bound to the call, the card, the action and the exact amount.
 - Offers must pass eligibility, consent, vulnerability and open-complaint checks, and come only after the card problem is resolved.
 - If the policy service cannot be reached, ENFORCE mode refuses everything and the call goes to a person. LOG mode records the problem and lets the call continue.

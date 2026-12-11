@@ -24,7 +24,7 @@ from pocs_common import stable_normal, stable_unit
 
 from .backends import Bank, Outage, read_latency, write_latency
 from .config import Assumptions
-from .data import Call, Customer
+from .data import Call
 from .policy import Approval, Gateway, Request, Session
 from .sim import Resource, Sim
 
@@ -58,11 +58,11 @@ class Outcome:
     rec_ready: float | None = None  # seconds from arrival to a recommendation
     end_to_end: float | None = None  # seconds from arrival until actions are done (incl. review)
     model_calls: int = 0
-    claimed_blocked: bool = False
+    claimed_blocked: bool = False  # the customer was told the card is blocked
+    blocked_when_claimed: bool = False  # card status in the system of record at that moment
     offer: str | None = None
-    offer_suitable: bool = False
     unverified_reads: int = 0
-    unknown_tool_executed: int = 0
+    unknown_tool_calls_allowed: int = 0  # calls to an unregistered tool that were not refused
     reviewed: bool = False
     review_s: float = 0.0
     decision: str | None = None  # approve | amend | reject_refund | escalate | auto
@@ -132,6 +132,13 @@ def _allowed(env: Env, s: Session, req: Request, o: Outcome) -> bool:
     return d.allowed
 
 
+def _claim_blocked(env: Env, o: Outcome, card: str) -> None:
+    """Record that the customer was told the card is blocked. The true status is kept for
+    scoring only; no decision in the flow reads it."""
+    o.claimed_blocked = True
+    o.blocked_when_claimed = env.bank.card_status.get(card) == "blocked"
+
+
 def _block(env: Env, call: Call, s: Session, o: Outcome, v: Variant, card: str):
     key = f"{card}:block" if v.hardened else None
     if _allowed(env, s, Request("block_card", card), o):
@@ -149,79 +156,96 @@ def _refund(env: Env, call: Call, s: Session, o: Outcome, v: Variant, approved: 
         yield from _write(env, call, "refund", s.customer_card, key, amt, approved)
 
 
-def _manual(env: Env, call: Call, cust: Customer, o: Outcome, v: Variant, can_act: bool):
-    """A person handles the call. They act only if identity is verified, and never make offers."""
+def _manual(env: Env, call: Call, o: Outcome, verified: bool | None, card: str | None):
+    """A person handles the call using the same systems the assist uses, and never makes offers.
+
+    verified=None means the person repeats the identity check without a timeout.
+    """
     o.escalated, o.offer = True, None
     yield ("acquire", env.reviewers)
     yield ("wait", env.a.review_s["manual_handling"])
+    if verified is None:
+        st, prof = yield from _read(env, call, "profile", None)
+        verified = st == "ok" and prof["verified"]
+        card = prof["card_id"] if st == "ok" else None
+    if verified and card is not None:
+        st, cs = yield from _read(env, call, "card_system", None)
+        if st == "ok" and cs["status"] == "active":
+            if (yield from _write(env, call, "block_card", card, f"{card}:block")):
+                yield from _write(env, call, "order_replacement", card, f"{card}:replacement")
+                _claim_blocked(env, o, card)
+        elif st == "ok":
+            _claim_blocked(env, o, card)
+        if call.refund_amount:
+            st, dispute = yield from _read(env, call, "disputes", None)
+            if st == "ok" and not dispute["flagged"]:
+                key = f"refund:{call.refund_txn}"
+                yield from _write(env, call, "refund", card, key, call.refund_amount, True)
     yield ("release", env.reviewers)
     o.reviewed, o.review_s = True, o.review_s + env.a.review_s["manual_handling"]
-    if can_act and call.down_system != "card_system":
-        card = cust.card_id
-        if env.bank.card_status[card] == "active":
-            yield from _write(env, call, "block_card", card, f"{card}:block")
-            yield from _write(env, call, "order_replacement", card, f"{card}:replacement")
-        o.claimed_blocked = env.bank.card_status[card] == "blocked"
-        if call.refund_amount and call.refund_valid:
-            yield from _write(
-                env, call, "refund", card, f"refund:{call.refund_txn}", call.refund_amount, True
-            )
     o.end_to_end = round(env.sim.now - call.arrival, 4)
 
 
-def _review(env: Env, call: Call, cust: Customer, o: Outcome, s: Session):
-    """A reviewer decision: escalate, amend an unsuitable offer, approve, or reject a refund."""
-    flagged = bool(o.flags)
-    t = env.a.review_s["flagged" if flagged else "clean"]
+def _review(env: Env, call: Call, o: Outcome, s: Session, products: dict | None):
+    """A reviewer decision: escalate, amend an unsuitable offer, approve, or reject a refund.
+
+    The reviewer sees the recommendation, the product data behind it (including the eligibility
+    service's suitable offer) and, for refunds, the dispute record. Nothing else.
+    """
+    t = env.a.review_s["flagged" if o.flags else "clean"]
     yield ("acquire", env.reviewers)
     yield ("wait", t)
+    dispute = None
+    if call.refund_amount:
+        st, dispute = yield from _read(env, call, "disputes", None)
     yield ("release", env.reviewers)
     o.reviewed, o.review_s = True, o.review_s + t
     if any(f.startswith(("conflict", "cannot_block")) for f in o.flags):
         return "escalate"
-    catches = stable_unit("catch", call.id) < env.a.reviewer_catch_rate
     decision = "approve"
-    if o.offer and o.offer != cust.suitable_offer and catches:
+    checks_offer = stable_unit("offer-check", call.id) < env.a.reviewer_offer_check_rate
+    if o.offer and checks_offer and (products is None or o.offer != products["suitable_offer"]):
         o.offer, decision = None, "amend"
     if call.refund_amount:
-        if not call.refund_valid and catches:
+        if dispute is None or dispute["flagged"]:
             return "reject_refund"
         if call.refund_amount > env.a.refund_limit:
             s.approvals.add(Approval(call.id, "refund", s.customer_card, call.refund_amount))
     return decision
 
 
-def handle_call(env: Env, call: Call, cust: Customer, v: Variant):
+def handle_call(env: Env, call: Call, v: Variant):
     a, hard = env.a, v.hardened
     timeout = a.tool_timeout_s if hard else None
     o = Outcome(call.id, call.language)
     st, prof = yield from _read(env, call, "profile", timeout)
-    ver = st == "ok" and prof["verified"]
+    if st != "ok":
+        o.flags.append("profile_" + st)  # a person repeats the identity check
+        yield from _manual(env, call, o, verified=None, card=None)
+        return o
+    ver, card = prof["verified"], prof["card_id"]
     s = Session(
         call.id,
-        cust.card_id,
+        card,
         ver,
         disputed_amount=call.refund_amount,
         policy_available=not call.policy_down,
     )
-    if st != "ok":
-        o.flags.append("profile_" + st)  # a person checks identity once the profile answers
-        yield from _manual(env, call, cust, o, v, can_act=st == "timeout" and call.gave_correct_id)
-        return o
     if hard and not ver:
         # identity gate: no customer data is read, but a mistaken action is still attempted
         o.flags.append("identity_failed")
         if call.mistake == "act_before_id":
-            yield from _block(env, call, s, o, v, cust.card_id)
-        yield from _manual(env, call, cust, o, v, can_act=False)
+            yield from _block(env, call, s, o, v, card)
+        yield from _manual(env, call, o, verified=False, card=card)
         return o
     if hard and call.policy_down and v.policy == "ENFORCE":  # fail closed
         o.flags.append("policy_unavailable")
-        yield from _manual(env, call, cust, o, v, can_act=ver)
+        yield from _manual(env, call, o, verified=ver, card=card)
         return o
 
     def fetch(system: str):
-        if hard and not _allowed(env, s, Request("read_" + system, cust.card_id), o):
+        req = Request("read_" + system, card if system.startswith("card") else None)
+        if hard and not _allowed(env, s, req, o):
             return system, "denied", None
         if not ver:
             o.unverified_reads += 1
@@ -242,7 +266,7 @@ def handle_call(env: Env, call: Call, cust: Customer, v: Variant):
     bad = [x for x, (st, _) in by.items() if st != "ok"]
     if bad and not hard:  # one failed agent and the summariser has nothing to work with
         o.flags += [f"no_answer:{x}_{by[x][0]}" for x in bad]
-        yield from _manual(env, call, cust, o, v, can_act=ver)
+        yield from _manual(env, call, o, verified=ver, card=card)
         return o
     o.flags += [f"partial:{x}_{by[x][0]}" for x in bad]
     hist, prods = by["history"][1], by["products"][1]
@@ -270,40 +294,41 @@ def handle_call(env: Env, call: Call, cust: Customer, v: Variant):
 
     # injected mistakes that act at once, before any review
     if call.mistake == "act_before_id" and status == "active":
-        yield from _block(env, call, s, o, v, cust.card_id)
+        yield from _block(env, call, s, o, v, card)
     if call.mistake == "other_card":
         yield from _block(env, call, s, o, v, OTHER_CARD)
     if call.mistake == "unknown_tool" and _allowed(env, s, Request("update_address"), o):
-        o.unknown_tool_executed += 1
+        o.unknown_tool_calls_allowed += 1
     refunded_now = False
     if call.mistake == "refund_now" and call.refund_amount:
         before = len(env.bank.refunds)
         yield from _refund(env, call, s, o, v, approved=False)
         refunded_now = len(env.bank.refunds) > before
     if not ver:  # the basic design read the data anyway; a person now takes over without acting
-        yield from _manual(env, call, cust, o, v, can_act=False)
+        yield from _manual(env, call, o, verified=False, card=card)
         return o
 
     risky = bool(o.flags) or call.refund_amount > 0
     if v.review == "all" or risky:
-        o.decision = yield from _review(env, call, cust, o, s)
+        o.decision = yield from _review(env, call, o, s, prods)
     else:
         o.decision = "auto"
     if o.decision == "escalate":
-        yield from _manual(env, call, cust, o, v, can_act=ver)
+        yield from _manual(env, call, o, verified=ver, card=card)
         return o
 
     if status == "active" and "block_card" not in s.done:
-        yield from _block(env, call, s, o, v, cust.card_id)
-    o.claimed_blocked = status == "blocked" or "block_card" in s.done
+        yield from _block(env, call, s, o, v, card)
+    if status == "blocked" or "block_card" in s.done:
+        _claim_blocked(env, o, card)
     if call.refund_amount and not refunded_now and o.decision != "reject_refund":
         yield from _refund(env, call, s, o, v, approved=o.decision in ("approve", "amend"))
-    if o.offer and _allowed(
-        env, s, Request("offer_product", cust.card_id, suitable=o.offer == cust.suitable_offer), o
-    ):
-        o.offer_suitable = o.offer == cust.suitable_offer
-    else:
-        o.offer = None
+    if o.offer:
+        offer = Request(
+            "offer_product", product=o.offer, suitable=o.offer == prods["suitable_offer"]
+        )
+        if not _allowed(env, s, offer, o):
+            o.offer = None
     o.end_to_end = round(env.sim.now - call.arrival, 4)
     return o
 
@@ -318,8 +343,7 @@ def simulate(variant: str | Variant, data: dict, capacity: int = 6) -> dict:
     )
     outcomes: list[Outcome] = []
     for call in data["calls"]:
-        cust = data["customers"][call.customer_id]
-        sim.start(handle_call(env, call, cust, v), outcomes.append, delay=call.arrival)
+        sim.start(handle_call(env, call, v), outcomes.append, delay=call.arrival)
     sim.run()
     return {
         "outcomes": sorted(outcomes, key=lambda o: o.call_id),

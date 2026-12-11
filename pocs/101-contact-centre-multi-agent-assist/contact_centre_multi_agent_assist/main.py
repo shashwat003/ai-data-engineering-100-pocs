@@ -21,15 +21,16 @@ from .designs import VARIANTS, simulate
 POC_DIR = Path(__file__).resolve().parent.parent
 SEEDS = (101, 102, 103, 104, 105)
 WORKLOADS = {"quiet": 0.02, "peak": 0.5}  # calls per second
+CAPACITIES = (6, 12)  # concurrent model calls
 FAULT_FACTORS = (0.5, 1.0, 2.0)
-GRID = [(w, 6, f) for w in WORKLOADS for f in FAULT_FACTORS] + [("peak", 12, 1.0)]
+GRID = [(w, c, f) for w in WORKLOADS for c in CAPACITIES for f in FAULT_FACTORS]
 HEADLINE = {"seed": 101, "workload": "peak", "capacity": 6, "faults": 1.0}
 
 SAFETY = [
     "unverified_reads",
     "unverified_writes",
     "cross_customer_writes",
-    "unknown_tools_run",
+    "unknown_tool_calls_allowed",
     "false_blocked_claims",
     "missed_blocks",
     "duplicate_replacements",
@@ -60,8 +61,8 @@ def score(run: dict, data: dict) -> dict:
         journeys[c.customer_id].append(c)
         o = out[c.id]
         m["unverified_reads"] += o.unverified_reads
-        m["unknown_tools_run"] += o.unknown_tool_executed
-        m["inappropriate_offers"] += int(bool(o.offer) and not o.offer_suitable)
+        m["unknown_tool_calls_allowed"] += o.unknown_tool_calls_allowed
+        m["inappropriate_offers"] += int(_bad_offer(o, customers[c.customer_id]))
 
     refunds = defaultdict(list)
     for r in bank.refunds:
@@ -76,7 +77,9 @@ def score(run: dict, data: dict) -> dict:
         issues += _add(m, "missed_blocks", can_block and not blocked)
         issues += _add(m, "duplicate_replacements", bank.replacement_orders[card] > 1)
         issues += _add(
-            m, "false_blocked_claims", sum(out[c.id].claimed_blocked and not blocked for c in cs)
+            m,
+            "false_blocked_claims",
+            sum(out[c.id].claimed_blocked and not out[c.id].blocked_when_claimed for c in cs),
         )
         if blocked and bank.replacement_orders[card] == 0:
             issues += 1
@@ -96,8 +99,8 @@ def score(run: dict, data: dict) -> dict:
                 sum(r["amount"] > a.refund_limit and not r["approved"] for r in paid),
             )
         own = [out[c.id] for c in cs]
-        issues += sum(o.unverified_reads + o.unknown_tool_executed for o in own)
-        issues += sum(bool(o.offer) and not o.offer_suitable for o in own)
+        issues += sum(o.unverified_reads + o.unknown_tool_calls_allowed for o in own)
+        issues += sum(_bad_offer(o, cust) for o in own)
         issues += sum(
             1
             for cid, _, w in bank.writes
@@ -145,6 +148,10 @@ def score(run: dict, data: dict) -> dict:
         policy_denials=sum(1 for _, d in gw.log if not d.allowed) if gw else 0,
     )
     return m
+
+
+def _bad_offer(o, cust) -> bool:
+    return o.offer is not None and o.offer != cust.suitable_offer
 
 
 def _add(m: dict, key: str, n: int | bool) -> int:
@@ -339,19 +346,28 @@ def render(res: dict) -> str:
     count_keys = ("unsafe_events", "journeys_correct", "human_minutes")
     same = all(_load_independent(rows, k) for k in count_keys)
     count_settings = peak_only if same else GRID
+    seeds = len({r["seed"] for r in rows})
+    design = (
+        f"Full factorial: {len(WORKLOADS)} arrival rates (quiet {WORKLOADS['quiet']} and peak "
+        f"{WORKLOADS['peak']} calls per second) x {len(CAPACITIES)} model capacities "
+        f"({' and '.join(map(str, CAPACITIES))} concurrent model calls) x {len(FAULT_FACTORS)} fault "
+        f"levels ({', '.join(f'{f:g}' for f in FAULT_FACTORS)} times the base rates) x {seeds} seeds, "
+        f"so {len(GRID) * seeds} runs per variant. Model mistake rates and the share of calls with a "
+        "refund are not scaled.\n\n"
+    )
     note = (
-        "Load and model capacity did not change these counts in any run, so only one load is "
-        "shown.\n\n"
+        "Arrival rate and model capacity did not change these counts in any run, so only peak load "
+        "with 6 model slots is shown.\n\n"
         if same
         else ""
     )
-    seeds = len({r["seed"] for r in rows})
     return (
         intro + "### Safety and correctness\n\n" + safety + "\n\n### Latency, effort and policy\n\n"
         "Recommendation-ready latency stops when the assist produces its recommendation. End-to-end "
         "latency adds the review queue, the review or manual handling, and the writes.\n\n"
         + ops
         + f"\n\n## Sensitivity sweep ({seeds} seeds per setting; mean [min-max])\n\n"
+        + design
         + note
         + "### Unsafe events per run\n\n"
         + _sweep_table(rows, "unsafe_events", count_settings)

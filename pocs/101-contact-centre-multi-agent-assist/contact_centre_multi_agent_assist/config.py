@@ -20,7 +20,8 @@ class Assumptions:
     tool_timeout_s: float
     review_s: dict[str, float]
     reviewers: int
-    reviewer_catch_rate: float
+    reviewer_offer_check_rate: float  # chance a reviewer checks an offer against eligibility
+    dispute_check: dict[str, float]  # chance the dispute record is flagged, by dispute type
     refund_limit: float
     fault_rates: dict[str, float] = field(default_factory=dict)
 

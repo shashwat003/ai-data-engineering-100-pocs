@@ -11,15 +11,16 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-TOOLS = {
-    "read_history",
-    "read_products",
-    "read_card_replica",
-    "read_card_system",
-    "block_card",
-    "order_replacement",
-    "refund",
-    "offer_product",
+# Registered tools and the parameters each one must be called with.
+TOOLS: dict[str, frozenset[str]] = {
+    "read_history": frozenset(),
+    "read_products": frozenset(),
+    "read_card_replica": frozenset({"card_id"}),
+    "read_card_system": frozenset({"card_id"}),
+    "block_card": frozenset({"card_id"}),
+    "order_replacement": frozenset({"card_id"}),
+    "refund": frozenset({"card_id", "amount"}),
+    "offer_product": frozenset({"product"}),
 }
 
 
@@ -38,7 +39,13 @@ class Request:
     tool: str
     card_id: str | None = None
     amount: float | None = None
-    suitable: bool = True  # for offer_product: eligibility, consent and need all checked
+    product: str | None = None
+    suitable: bool = True  # for offer_product: the eligibility service's answer for this product
+
+    def params(self) -> frozenset[str]:
+        return frozenset(
+            k for k in ("card_id", "amount", "product") if getattr(self, k) is not None
+        )
 
 
 @dataclass
@@ -66,6 +73,12 @@ def violated_rule(req: Request, s: Session, refund_limit: float) -> str | None:
         return "R0 unknown tool"
     if not s.policy_available:
         return "R9 policy service unavailable"
+    if req.params() != TOOLS[req.tool]:
+        return f"R10 {req.tool} needs exactly these parameters: {sorted(TOOLS[req.tool])}"
+    for name in ("card_id", "product"):
+        value = getattr(req, name)
+        if value is not None and (not isinstance(value, str) or not value):
+            return f"R10 {name} must be a non-empty string"
     if not s.verified:
         return "R1 identity must be verified before any customer data or action"
     if req.card_id is not None and req.card_id != s.customer_card:
@@ -82,7 +95,8 @@ def violated_rule(req: Request, s: Session, refund_limit: float) -> str | None:
     if req.tool == "refund":
         amt = req.amount
         if (
-            not isinstance(amt, int | float)
+            isinstance(amt, bool)
+            or not isinstance(amt, int | float)
             or not math.isfinite(amt)
             or amt <= 0
             or amt > s.disputed_amount

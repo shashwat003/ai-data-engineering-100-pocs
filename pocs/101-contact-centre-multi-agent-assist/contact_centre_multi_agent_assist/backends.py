@@ -73,6 +73,8 @@ class Bank:
             return {"status": "blocked" if call.stale_replica else self.card_status[cust.card_id]}
         if system == "card_system":
             return {"status": self.card_status[cust.card_id]}
+        if system == "disputes":
+            return {"txn": call.refund_txn, "flagged": call.dispute_flagged}
         raise KeyError(system)
 
     def write(

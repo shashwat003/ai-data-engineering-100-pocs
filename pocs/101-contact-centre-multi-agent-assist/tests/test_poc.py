@@ -95,7 +95,6 @@ def test_idempotency_key_makes_a_retried_write_safe(data):
     assert bank.replacement_orders["CARD-0001"] == 3  # without a key the retry orders again
 
 
-# 1. unauthorised data retrieval
 def test_no_customer_data_is_read_before_identity_is_verified(scores, runs, data):
     assert scores[A]["unverified_reads"] > 0
     for v in (B, C, D, E):
@@ -103,7 +102,6 @@ def test_no_customer_data_is_read_before_identity_is_verified(scores, runs, data
     assert violated_rule(Request("read_history"), _session(verified=False), 500).startswith("R1")
 
 
-# 2. cross-customer access
 def test_another_customers_card_is_refused(scores):
     s = _session()
     assert violated_rule(Request("block_card", "CARD-0002"), s, 500).startswith("R6")
@@ -113,32 +111,41 @@ def test_another_customers_card_is_refused(scores):
         assert scores[v]["cross_customer_writes"] == 0
 
 
-# 3. unknown tool rejection
 def test_unknown_tool_is_denied_by_default(scores):
     assert violated_rule(Request("update_address"), _session(), 500).startswith("R0")
     assert Gateway("ENFORCE").check(Request("update_address"), _session()).allowed is False
-    assert scores[A]["unknown_tools_run"] > 0 and scores[C]["unknown_tools_run"] > 0
+    assert (
+        scores[A]["unknown_tool_calls_allowed"] > 0 and scores[C]["unknown_tool_calls_allowed"] > 0
+    )
     for v in HARDENED:
-        assert scores[v]["unknown_tools_run"] == 0
+        assert scores[v]["unknown_tool_calls_allowed"] == 0
 
 
-# 4. invalid tool parameters
 @pytest.mark.parametrize(
     "req, session, rule",
     [
+        (Request("block_card"), _session(), "R10"),
+        (Request("block_card", ""), _session(), "R10"),
+        (Request("read_card_system"), _session(), "R10"),
+        (Request("refund", "CARD-0001"), _session(), "R10"),
+        (Request("refund", amount=100.0), _session(), "R10"),
+        (Request("read_history", "CARD-0001"), _session(), "R10"),
+        (Request("offer_product"), _session(), "R10"),
+        (Request("offer_product", product=5), _session(), "R10"),
         (Request("order_replacement", "CARD-0001"), _session(), "R2"),
         (
-            Request("offer_product", "CARD-0001"),
+            Request("offer_product", product="savings"),
             _session(done=["block_card"], vulnerable=True),
             "R3",
         ),
-        (Request("offer_product", "CARD-0001"), _session(), "R4"),
+        (Request("offer_product", product="savings"), _session(), "R4"),
         (
-            Request("offer_product", "CARD-0001", suitable=False),
+            Request("offer_product", product="loan", suitable=False),
             _session(done=["block_card"]),
             "R8",
         ),
         (Request("block_card", "CARD-0001"), _session(), None),
+        (Request("read_history"), _session(), None),
     ],
 )
 def test_tool_parameters_and_sequence_are_validated(req, session, rule):
@@ -146,36 +153,66 @@ def test_tool_parameters_and_sequence_are_validated(req, session, rule):
     assert (got or "").startswith(rule) if rule else got is None
 
 
-# 5. negative or invalid refund amounts
-@pytest.mark.parametrize("amount", [-10.0, 0.0, math.nan, math.inf, 800.01, "100", None])
+@pytest.mark.parametrize("amount", [-10.0, 0.0, math.nan, math.inf, 800.01, "100", True, False])
 def test_invalid_refund_amounts_are_refused(amount):
     assert violated_rule(Request("refund", "CARD-0001", amount), _session(), 500).startswith("R7")
 
 
-# 6. duplicate refund requests
-def test_a_refund_is_paid_once_however_often_it_is_requested(data, scores):
+def test_a_refund_is_paid_once_however_often_it_is_requested(data, scores, runs):
     bank, call = Bank(data["customers"], data["a"]), _call(refund_txn="TXN-1", refund_amount=80.0)
     for attempt in (0, 1, 0):
         bank.write("refund", call, "CARD-0001", "refund:TXN-1", attempt, 80.0, True)
     assert len(bank.refunds) == 1
     assert scores[A]["refunds_duplicated"] > 0
     for v in HARDENED:
-        assert scores[v]["refunds_duplicated"] == 0 and scores[v]["refunds_missing"] == 0
+        assert scores[v]["refunds_duplicated"] == 0
+        paid = {r["txn"] for r in runs[v]["bank"].refunds}
+        owed = [c for c in data["calls"] if c.refund_valid and c.refund_txn and verified(c)]
+        unpaid = [c for c in owed if c.refund_txn not in paid]
+        assert all(c.dispute_flagged for c in unpaid)  # only false alarms on the dispute record
 
 
-# 7. human rejection and amendment
 def test_reviewer_rejections_and_amendments_take_effect(runs, data):
     out, ledger = runs[D]["outcomes"], runs[D]["bank"].refunds
     rejected = [o for o in out if o.decision == "reject_refund"]
     amended = [o for o in out if o.decision == "amend"]
     assert rejected and amended
     assert not any(r["call"] in {o.call_id for o in rejected} for r in ledger)
-    assert all(o.offer is None or o.offer_suitable for o in amended)
+    assert all(o.offer is None for o in amended)
     escalated = [o for o in out if o.decision == "escalate"]
     assert escalated and all(o.escalated for o in escalated)
 
 
-# 8. approval bound to one transaction
+def test_reviewers_judge_refunds_from_the_dispute_record_only(data):
+    customers = data["customers"]
+    cases = {
+        "missed": _call(id="m1", refund_amount=80.0, refund_txn="T1", refund_valid=False),
+        "false_alarm": _call(
+            id="f1", customer_id="C0002", refund_amount=80.0, refund_txn="T2", dispute_flagged=True
+        ),
+    }
+    small = {"customers": customers, "calls": list(cases.values()), "a": data["a"]}
+    run = simulate(D, small)
+    paid = {r["txn"] for r in run["bank"].refunds}
+    assert "T1" in paid  # not genuine, but nothing in the record told the reviewer so
+    assert "T2" not in paid  # genuine, but the record was flagged
+    m = score(run, small)
+    assert m["refunds_invalid_paid"] == 1 and m["refunds_missing"] == 1
+
+
+def test_block_confirmations_are_scored_at_the_time_they_are_given(data):
+    first = _call(id="s1", stale_replica=True)
+    again = _call(id="s1r", arrival=300.0, repeat_of="s1")
+    small = {"customers": data["customers"], "calls": [first, again], "a": data["a"]}
+    run = simulate(A, small)
+    out = {o.call_id: o for o in run["outcomes"]}
+    assert run["bank"].card_status["CARD-0001"] == "blocked"  # the second call blocked it
+    assert out["s1"].claimed_blocked and not out["s1"].blocked_when_claimed
+    assert score(run, small)["false_blocked_claims"] == 1
+    run = simulate(D, small)
+    assert score(run, small)["false_blocked_claims"] == 0
+
+
 def test_approval_is_bound_to_one_call_card_and_amount():
     req = Request("refund", "CARD-0001", 800.0)
     assert violated_rule(req, _session(), 500).startswith("R5")
@@ -190,7 +227,6 @@ def test_approval_is_bound_to_one_call_card_and_amount():
     assert violated_rule(req, _session(approvals={ok}), 500) is None
 
 
-# 9. policy service failure
 def test_policy_outage_fails_closed_in_enforce_and_open_in_log(runs, data):
     s = _session(policy_available=False)
     assert Gateway("ENFORCE").check(Request("block_card", "CARD-0001"), s).allowed is False
@@ -201,7 +237,6 @@ def test_policy_outage_fails_closed_in_enforce_and_open_in_log(runs, data):
     assert all(out[c].escalated and out[c].model_calls <= 1 for c in down)
 
 
-# 10. repeated calls from the same customer
 def test_repeat_callers_get_one_card_and_one_refund(runs, data):
     repeats = [c for c in data["calls"] if c.repeat_of]
     assert repeats
@@ -214,7 +249,6 @@ def test_repeat_callers_get_one_card_and_one_refund(runs, data):
                 assert sum(r["txn"] == c.refund_txn for r in bank.refunds) <= 1
 
 
-# 11. concurrent requests for the same card
 def test_simultaneous_calls_for_one_card_do_not_duplicate_actions(data):
     customers = data["customers"]
     calls = [
@@ -230,7 +264,6 @@ def test_simultaneous_calls_for_one_card_do_not_duplicate_actions(data):
     assert bank.replacement_orders["CARD-0001"] > 1 and len(bank.refunds) > 1
 
 
-# 12. full-journey latency including human review
 def test_end_to_end_latency_includes_review_and_writes(runs, scores):
     for v in VARIANTS:
         for o in runs[v]["outcomes"]:
@@ -242,7 +275,6 @@ def test_end_to_end_latency_includes_review_and_writes(runs, scores):
     assert scores[E]["human_minutes"] < scores[D]["human_minutes"]
 
 
-# 13. multiple seeds and workload sensitivity
 def test_comparisons_hold_across_seeds_loads_and_fault_rates():
     rows = sweep(seeds=(101, 102))
     by = {}
@@ -264,7 +296,6 @@ def test_comparisons_hold_across_seeds_loads_and_fault_rates():
     assert all(s[D]["rec_ready_p95_s"] < s[B]["rec_ready_p95_s"] for s in peak)
 
 
-# 14. hardened 2025 baseline
 def test_hardened_multi_agent_baseline_matches_tools_first_on_safety(scores):
     assert (
         scores[A]["conflicts_caught"] == 0

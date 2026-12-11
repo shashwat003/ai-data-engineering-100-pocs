@@ -5,7 +5,8 @@
     "history": 0.35,
     "products": 0.30,
     "card_replica": 0.20,
-    "card_system": 0.40
+    "card_system": 0.40,
+    "disputes": 0.30
   },
   "write_median_s": 0.40,
   "read_sigma": 0.35,
@@ -19,7 +20,11 @@
     "manual_handling": 180.0
   },
   "reviewers": 40,
-  "reviewer_catch_rate": 0.8,
+  "reviewer_offer_check_rate": 0.8,
+  "dispute_check": {
+    "flags_invalid": 0.8,
+    "flags_genuine": 0.05
+  },
   "refund_limit": 500.0,
   "fault_rates": {
     "identity_fail": 0.08,
