@@ -1,6 +1,6 @@
 # 100 Real-World AI & Data Engineering POCs
 
-One hundred reproducible proof-of-concepts for data, ML and AI platforms. Each POC isolates one production problem (an unsafe agent tool call, a replayed CDC batch, a model promoted on noise, a cloud stack nobody can deploy cheaply), solves it in code, tests it, and says exactly what was and was not verified. Maintained by Shashwat, a senior data and AI engineer based in Dublin, Ireland.
+One hundred and one reproducible proof-of-concepts for data, ML and AI platforms (the original 100, plus POC 101 on agentic AI in a banking contact centre). Each POC isolates one production problem (an unsafe agent tool call, a replayed CDC batch, a model promoted on noise, a cloud stack nobody can deploy cheaply), solves it in code, tests it, and says exactly what was and was not verified. Maintained by Shashwat, a senior data and AI engineer based in Dublin, Ireland.
 
 Everything runs locally on synthetic data with no credentials and no paid service. Where the original idea needs a GPU, a hosted model or an AWS service, the POC is a **labelled local variant** that studies the engineering around it and never claims results from the real thing.
 
@@ -8,13 +8,13 @@ Everything runs locally on synthetic data with no credentials and no paid servic
 
 ## At a glance
 <!-- SUMMARY:START -->
-**100 POCs: 71 full-scope, 29 approved local variants.**
+**101 POCs: 71 full-scope, 30 approved local variants.**
 
 | Area | POCs | Full / variant | Focus |
 |---|---|---|---|
 | [LLM & RAG](#llm--rag) | 12 | 11 / 1 | Retrieval, grounding, citations, evaluation and cost control for LLM applications. |
 | [SLM](#slm) | 10 | 4 / 6 | Small and local models: quantisation, distillation, adaptation, serving trade-offs. |
-| [Agents & Automation](#agents--automation) | 12 | 12 / 0 | Tool-using agents with policy gates, sandboxing, human approval and evaluation. |
+| [Agents & Automation](#agents--automation) | 13 | 12 / 1 | Tool-using agents with policy gates, sandboxing, human approval and evaluation. |
 | [Data Engineering](#data-engineering) | 16 | 13 / 3 | Lakehouse, CDC, streaming, orchestration, data products and quality gates. |
 | [AWS & Cloud](#aws--cloud) | 14 | 2 / 12 | Infrastructure as code and AWS-shaped architectures validated locally, never deployed. |
 | [MLOps & LLMOps](#mlops--llmops) | 12 | 9 / 3 | Registries, promotion gates, drift, rollouts, tracing and cost. |
@@ -99,11 +99,11 @@ flowchart LR
 
 ## Full scope vs local variants
 - **71 full-scope POCs** implement the idea as briefed with the named open-source components actually running locally (DuckDB, dbt, Spark, MLflow, ONNX Runtime, FAISS, Terraform plan/apply against a local mock, OPA, Playwright, ...).
-- **29 approved local variants** replace a service, model or hardware from the brief (a GPU, Hugging Face models, AWS Bedrock/Redshift/EMR/Lambda/Kinesis/Step Functions, Kafka/Debezium, a vision model, ...) with a local or simulated stand-in. The title says so, the README opens with the original brief and what is covered, and the *Evidence status* table labels each claim as real, simulated, mock, modelled or not tested.
+- **30 approved local variants** replace a service, model or hardware from the brief (a GPU, Hugging Face models, AWS Bedrock/Redshift/EMR/Lambda/Kinesis/Step Functions, Kafka/Debezium, a vision model, ...) with a local or simulated stand-in. The title says so, the README opens with the original brief and what is covered, and the *Evidence status* table labels each claim as real, simulated, mock, modelled or not tested.
 
 Nothing in this repository was run on AWS, a GPU or a hosted model, and no variant's numbers should be quoted as results from the service or model it stands in for.
 
-<details><summary>The 29 local variants</summary>
+<details><summary>The 30 local variants</summary>
 
 <!-- VARIANTS:START -->
 | # | Local variant | Category |
@@ -137,6 +137,7 @@ Nothing in this repository was run on AWS, a GPU or a hosted model, and no varia
 | 094 | [Sentiment: SLM vs classical baseline cost/accuracy](pocs/094-sentiment-slm-vs-classical) | ML & Analytics |
 | 097 | [Reference AI data platform: lakehouse, contract gate, incremental vector index, model gate and tracing wired end to end (file-batch source; no Debezium)](pocs/097-reference-ai-data-platform) | Capstone |
 | 099 | [Edge-to-cloud hybrid serving reference (int8 ONNX edge model, confidence escalation, drift monitor, circuit breaker; cloud modelled, no language model)](pocs/099-reference-edge-cloud-slm) | Capstone |
+| 101 | [Local variant: contact-centre lost-card call - five parallel agents vs one orchestrator with gated tools and human review (Amazon Connect, Bedrock Agents and AgentCore not used)](pocs/101-contact-centre-multi-agent-assist) | Agents & Automation |
 
 <!-- VARIANTS:END -->
 
@@ -212,7 +213,7 @@ Small and local models: quantisation, distillation, adaptation, serving trade-of
 
 ### Agents & Automation
 
-Tool-using agents with policy gates, sandboxing, human approval and evaluation. (12 POCs)
+Tool-using agents with policy gates, sandboxing, human approval and evaluation. (13 POCs)
 
 | # | POC | What it shows | Fidelity |
 |---|---|---|---|
@@ -228,6 +229,7 @@ Tool-using agents with policy gates, sandboxing, human approval and evaluation. 
 | 032 | [playwright-web-extractor](pocs/032-playwright-web-extractor) | Resilient browser-automation data extraction | full |
 | 033 | [dbt-pr-review-agent](pocs/033-dbt-pr-review-agent) | Agent reviewing dbt model changes in PRs | full |
 | 034 | [agent-policy-guardrails](pocs/034-agent-policy-guardrails) | Policy engine limiting agent tools and data scope | full |
+| 101 | [contact-centre-multi-agent-assist](pocs/101-contact-centre-multi-agent-assist) | Local variant: contact-centre lost-card call - five parallel agents vs one orchestrator with gated tools and human review (Amazon Connect, Bedrock Agents and AgentCore not used) | local-variant |
 
 ### Data Engineering
 

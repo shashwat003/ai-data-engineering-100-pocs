@@ -1,6 +1,6 @@
 # Publishing checklist (owner actions marked **[OWNER]**)
 
-Nothing below has been done. The repository is private, the work is on `claude/relaxed-allen-usvr0o`, and `shashwat003/shashwat003` has not been created or modified.
+Nothing below has been done. The repository is private, the work is on the release branch, and `shashwat003/shashwat003` has not been created or modified.
 
 ## 1. Decisions only the owner can make
 - [ ] **[OWNER]** Confirm the copyright holder and year; replace the `[YEAR]` / `[COPYRIGHT HOLDER - PLACEHOLDER]` line in `NOTICE`. Confirm Apache-2.0 is the licence you want (`LICENSE` is the canonical text).
@@ -15,7 +15,7 @@ Nothing below has been done. The repository is private, the work is on `claude/r
 - [ ] `python scripts/check_links.py` (relative links and anchors); optional `scripts/check_mermaid.py` (needs `npm install mermaid@11` and Chromium; currently 104/104 diagrams parse).
 
 ## 3. Publish the portfolio repository
-1. **[OWNER]** Merge `claude/relaxed-allen-usvr0o` into `main` (pull request or fast-forward) once CI is green.
+1. **[OWNER]** Merge the release branch into `main` (pull request or fast-forward) once CI is green.
 2. **[OWNER]** Repository settings: add description and topics (for example `data-engineering`, `llm`, `rag`, `mlops`, `aws`, `terraform`, `dbt`), enable branch protection with the fast `ci` check required, enable Dependabot alerts and secret scanning.
 3. **[OWNER]** Change visibility to public.
 4. **[OWNER]** Pin it on your profile. The README links to `main` paths, so publish after the merge.

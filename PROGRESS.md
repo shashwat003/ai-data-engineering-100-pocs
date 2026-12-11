@@ -1,6 +1,9 @@
 # Progress checkpoint
 
-**Verified progress: 100 / 100 POCs built, tested and documented (71 `full`, 29 `local-variant`)** (branch `claude/relaxed-allen-usvr0o`; nothing merged, nothing public). Catalogue `built` flags (evidence column) are authoritative; see `docs/STATUS.md`.
+**Verified progress: 100 / 100 POCs built, tested and documented (71 `full`, 29 `local-variant`)** (release branch; nothing merged, nothing public at the time). Catalogue `built` flags (evidence column) are authoritative; see `docs/STATUS.md`.
+
+## POC 101 (added December 2026)
+POC 101 `contact-centre-multi-agent-assist` was added after the original 100 as a labelled local variant: the same lost-credit-card calls through a March 2025 multi-agent design and a December 2026 tools-first, policy-gated design (26 tests; no AWS service, no LLM).
 
 ## Approved scope adjustments
 15, 19, 55 and 59 were approved as local, educational variants (titles start with "Local variant:"); 59 was corrected first (point-in-time segmentation, regression-tested). See `docs/READINESS.md` section C.
@@ -20,5 +23,5 @@ README, `docs/FLAGSHIPS.md`, `docs/STATUS.md`, `docs/ARCHITECTURE.md`, `docs/DEM
 ## For the repository owner (not done, needs approval)
 Make public / publish profile README or site, merge to `main` / open a PR, choose a licence, any cloud deployment, history rewrite to purge 10 accidentally committed wheels and 2 dbt logs (removed from the tree).
 
-## Lessons recorded in CLAUDE.md
+## Lessons recorded
 ruff format in CI; platform-sensitive trained toy models; own-env POCs; shell/`pkill` and `sleep` gotchas; GitHub MCP output size; PostgreSQL logical decoding flush and encoding gotchas.

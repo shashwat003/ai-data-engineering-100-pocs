@@ -167,4 +167,4 @@ def test_real_repository_has_no_consistency_problems():
 
     shutil.rmtree(Path(__file__).resolve().parent / "_site_tmp")
     assert r["check_problems"] == [], r["check_problems"]
-    assert r["summary"]["total"] == 100 and (REPO / "catalogue" / "pocs.csv").exists()
+    assert r["summary"]["total"] == 101 and (REPO / "catalogue" / "pocs.csv").exists()

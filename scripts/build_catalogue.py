@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 rows = list(csv.DictReader((ROOT / "catalogue/pocs.csv").open()))
 
 errors = []
-if len(rows) != 100:
-    errors.append(f"expected 100 rows, found {len(rows)}")
+EXPECTED_POCS = 101  # the original 100 plus POC 101
+if len(rows) != EXPECTED_POCS:
+    errors.append(f"expected {EXPECTED_POCS} rows, found {len(rows)}")
 if [int(r["id"]) for r in rows] != list(range(1, len(rows) + 1)):
     errors.append("ids must be contiguous from 1")
 for key in ("slug", "title"):

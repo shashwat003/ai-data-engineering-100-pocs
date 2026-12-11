@@ -80,7 +80,7 @@ function draw(){const s=q.value.toLowerCase();t.innerHTML=D.filter(p=>(!c.value|
 `<tr><td>${p.id}</td><td>${p.built?`<a href="poc/${String(p.id).padStart(3,'0')}.html">${esc(p.title)}</a>`:esc(p.title)}${p.flagship?' &#9733;':''}</td><td>${esc(p.category)}</td><td>${esc(p.stack)}</td><td><span class="b ${p.maturity}">${p.maturity}</span>${p.labels.map(l=>`<span class="b flag">${esc(l)}</span>`).join('')}</td></tr>`).join('')}
 [q,c,m].forEach(e=>e.addEventListener('input',draw));draw();"""
     body = (
-        f"<h1>100 real-world AI &amp; data engineering POCs</h1><p>{built} of {len(pocs)} built. "
+        f"<h1>{len(pocs)} real-world AI &amp; data engineering POCs</h1><p>{built} of {len(pocs)} built. "
         + ", ".join(f"{n} {k}" for k, n in by.items())
         + ".</p>"
         '<p><input id="q" placeholder="Search title, stack…" aria-label="Search"> <select id="c" aria-label="Category"><option value="">All categories</option>'

@@ -1,6 +1,6 @@
 # Release summary: 100 Real-World AI & Data Engineering POCs (for publication review)
 
-**Status:** 100 of 100 POCs built, tested and documented against revised acceptance criteria. 71 are implemented as briefed with the named open-source components running locally; 29 are labelled local variants (see [STATUS.md](STATUS.md), column *fidelity*). Private repository, branch `claude/relaxed-allen-usvr0o`; nothing merged, nothing public.
+**Status:** 100 of 100 POCs built, tested and documented against revised acceptance criteria. 71 are implemented as briefed with the named open-source components running locally; 29 are labelled local variants (see [STATUS.md](STATUS.md), column *fidelity*). Private repository, release branch; nothing merged, nothing public.
 
 ## What the portfolio is
 A monorepo of self-contained proof-of-concepts across LLM/RAG, small language models, agents, data engineering, AWS/IaC, MLOps/LLMOps, governance/security, analytics and capstone reference architectures. Every POC has a distinct problem, a Mermaid diagram, automated tests, a reproducible demo whose results are embedded in its README, an *Evidence status* table (real / simulated / mock / modelled / not tested) and a list of limitations. Shared code lives in `libs/`; generated documentation is CI-checked.

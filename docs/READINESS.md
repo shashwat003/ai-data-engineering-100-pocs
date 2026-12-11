@@ -1,6 +1,6 @@
 # Readiness checklist (publication review)
 
-State on branch `claude/relaxed-allen-usvr0o` (private repository; nothing merged, nothing public, no cloud resource ever created).
+State on the release branch (private repository; nothing merged, nothing public, no cloud resource ever created).
 
 ## A. Per-POC acceptance (all 100)
 | Requirement | Status | How it is checked |
@@ -13,7 +13,7 @@ State on branch `claude/relaxed-allen-usvr0o` (private repository; nothing merge
 | Synthetic / licensed data only | met | all data seeded synthetic; secret scan clean |
 | Error handling and secure defaults | met, reviewed per POC | fail-closed parsing/gates, validation, mock credentials; not independently audited |
 | Evidence of execution | met | `results/` embedded in each README |
-| Honest labelling | met | *Evidence status* table per POC; `fidelity` column (71 `full`, 29 `local-variant`) in [STATUS.md](STATUS.md) |
+| Honest labelling | met | *Evidence status* table per POC; `fidelity` column (71 `full`, 30 `local-variant`) in [STATUS.md](STATUS.md) |
 
 ## B. Deliverables
 README, [FLAGSHIPS.md](FLAGSHIPS.md), [STATUS.md](STATUS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DEMO.md](DEMO.md), [CI_REPORT.md](CI_REPORT.md), [EVIDENCE.md](EVIDENCE.md), [RELEASE_SUMMARY.md](RELEASE_SUMMARY.md), this file, `LICENSE` / `NOTICE` / [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (drafts for review). A static searchable site can be generated with `cd pocs/100-poc-portfolio-site && PYTHONPATH=.:../../libs python -m poc_portfolio_site.cli --root ../.. build --out site` (97+ pages, no external requests; not published).

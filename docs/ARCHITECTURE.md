@@ -5,7 +5,7 @@ Monorepo, one folder per POC, shared code in `libs/`. A new POC is scaffolded fr
 ```
 .
 ├── README.md                  # portfolio landing page (table auto-generated)
-├── catalogue/pocs.csv         # single source of truth for all 100 POCs
+├── catalogue/pocs.csv         # single source of truth for all POCs
 ├── docs/                      # generated and hand-written documentation (see README)
 ├── templates/poc/             # scaffold: README, Makefile, pytest.ini, package + test stubs
 ├── scripts/                   # build_catalogue.py, build_status.py, new_poc.py, run_tests.py, run_demos.py, check_*.py

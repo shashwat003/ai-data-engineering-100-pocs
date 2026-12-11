@@ -60,5 +60,5 @@ Results that depend on a freshly trained scikit-learn model (for example POC 014
 
 ## Fidelity classes (catalogue column `fidelity`)
 - `full`: implemented as briefed; the named open-source components run locally (for example DuckDB, MLflow, Spark, dbt, Terraform plan/apply against a local mock). 71 POCs.
-- `local-variant`: a service, model or hardware from the brief is replaced by a local or simulated stand-in, and the POC title says so (29 POCs: 10, 14, 15, 16, 19, 20, 21, 37, 39, 48, 52, 53, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 68, 71, 75, 92, 94, 97, 99). Variants 15, 19, 55 and 59 were approved as scope adjustments of the original briefs; each README states the original objective, what is covered and what is NOT verified.
+- `local-variant`: a service, model or hardware from the brief is replaced by a local or simulated stand-in, and the POC title says so (30 POCs: 10, 14, 15, 16, 19, 20, 21, 37, 39, 48, 52, 53, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 68, 71, 75, 92, 94, 97, 99, 101). Variants 15, 19, 55 and 59 were approved as scope adjustments of the original briefs; each README states the original objective, what is covered and what is NOT verified.
 - No POC claims a real transformer, AWS Bedrock/Redshift/EMR/Lambda, Kafka/Debezium or GPU result unless its evidence table says it was run; nothing in this repository was run on AWS.
