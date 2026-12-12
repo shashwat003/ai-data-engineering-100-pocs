@@ -10,13 +10,20 @@
 
 All third-party installs in CI are pinned: Python requirements are exact pins; gitleaks and OPA are downloaded with a pinned version and verified sha256.
 
-## Test inventory (this commit)
-- Built POCs: 96, each with tests; static count of test functions: see [STATUS.md](STATUS.md) (1,282 across POCs; parametrised tests expand to more cases when run, e.g. POC 003 runs 131 cases from 26 functions). Shared libraries are tested separately in `libs/tests` (20 tests).
-- Heavy-tier POCs (20, listed in [DEMO.md](DEMO.md)) and the Airflow POC run only in `heavy.yml`; the other 75 run in fast CI (two of them, 016 and 079, only run their demos in the heavy tier).
+## Test inventory
+- Built POCs: 101, each with tests; static count of test functions: 1,388 (see [STATUS.md](STATUS.md); parametrised tests expand to more cases when run, e.g. POC 003 runs 131 cases from 26 functions). Shared libraries are tested separately in `libs/tests` (20 tests).
+- Heavy-tier POCs (24, listed in [DEMO.md](DEMO.md)) and the Airflow POC run only in `heavy.yml`; the other 76 run in fast CI (two of them, 016 and 079, only run their demos in the heavy tier).
+
+## Latest CI run (commit `2afc4e3`, 12 December 2026)
+| Check | Result |
+|---|---|
+| Fast CI `ci` #1 on the current repository, Python 3.12 and 3.13: lint, `run_tests.py --fast`, secrets, MCP interop, demo smoke, generated-docs freshness | success on both |
+| `run_tests.py --fast` inside that run | 77 suites (76 POCs plus `libs/tests`), 1,543 passed, 0 failed, 4 skipped, on each Python version |
+| Heavy tier | not triggered (no heavy POC changed); last full result below |
 - Tests never assert timings. Tests of trained toy models assert platform-independent facts only (see below).
 - The repo-wide consistency check (POC 100) is itself a test: every built POC must have tests, the required README sections, a Mermaid diagram, listed limitations and a results file. It reports 0 problems.
 
-## Local verification (sandbox, Python 3.13)
+## Local verification (Python 3.13)
 `python scripts/run_tests.py --fast` on the final tree: **ALL TEST SUITES PASSED** (81 suites, 1499 test cases passed, 4 skipped).
 
 ## CI history observed in the final stretch (runs 21-44)
@@ -27,11 +34,11 @@ All third-party installs in CI are pinned: Python requirements are exact pins; g
 | fast #32-36 | green | batches 16-18 |
 | fast #37 | 3.13 job red, 3.12 green | POC 014's end-to-end test asserted magnitudes from a trained toy MLP (2-bit quantisation > +5% perplexity); the 3.13 runner trained a model where it was +0.24% |
 | fast #38-41 | 3.13 job red | the same test (confirmed from logs for #37 and #41); the first fix still asserted an ordering that the runner's model violated (Q2S better than Q4_0). Final fix `54d866c`: assert only platform-independent facts |
-| heavy #7-13 | green except #10, #11 | #10, #11: POC 063 asserted a Lambda invocation result that needs Docker (present on GitHub runners, absent in the sandbox) and 048 had a flaky oversize-body assertion; both fixed in `37c1369`, heavy #12 green |
+| heavy #7-13 | green except #10, #11 | #10, #11: POC 063 asserted a Lambda invocation result that needs Docker (present on GitHub runners, absent in the local environment) and 048 had a flaky oversize-body assertion; both fixed in `37c1369`, heavy #12 green |
 | heavy #14, #15 | tests green; demo step see below | POC 057 (Spark cost tuning) added to path filters |
 
 
-## Final verification (commit `4a46c14`, pushed after the pending-approval variants)
+## Verification of the first release (commit `4a46c14`)
 | Check | Result |
 |---|---|
 | Fast CI `ci` #47 (py3.12 + py3.13: lint, fast tests, secrets, MCP interop, demo smoke, catalogue/status freshness) | success |
@@ -46,13 +53,11 @@ All third-party installs in CI are pinned: Python requirements are exact pins; g
 2. Trained models are not portable across CPUs/BLAS: assert invariants, not magnitudes.
 3. Anything that needs Docker, a GPU or a daemon must be conditional or in the heavy tier, and the README must say what was not exercised.
 4. Reproduce CI failures locally in the same privilege mode (`setpriv --reuid=65534 ...`) because root and non-root behave differently for sandboxing and PostgreSQL.
-5. Keep job-log requests small; never paginate workflow runs with the GitHub tool's default output.
 
-## Release candidate verification (approval round)
+## Release candidate verification (after the POC 15, 19, 55 and 59 local variants)
 | Check | Result |
 |---|---|
 | Local `run_tests.py --fast` | 81 suites, 1,499 passed, 0 failed, 4 skipped |
 | Local `run_tests.py --heavy` (incl. POCs 15, 19, 55, 59; POC 59 has 36 tests) | 28 suites, 483 passed, 0 failed |
 | Fast CI `ci` #49 (`2134025`), #51 (`92ce916`) | success (#50 failed on interim commit `383c5c5` because generated docs were out of date; fixed by `92ce916`) |
 | Heavy `heavy-validation` #19 (`2134025`, includes the point-in-time POC 59 tests) | success |
-| Final commit | see the release report; results for the last push are recorded in `PROGRESS.md` |

@@ -117,7 +117,7 @@ def build_readme(pocs, fid, by_id) -> None:
         cats.setdefault(p.category, []).append(p)
     n_full = sum(1 for p in pocs if fid[p.id] == "full")
     summary = [
-        f"**{len(pocs)} POCs: {n_full} full-scope, {len(pocs) - n_full} approved local variants.**",
+        f"**{len(pocs)} POCs: {n_full} full-scope, {len(pocs) - n_full} local variants.**",
         "",
         "| Area | POCs | Full / variant | Focus |",
         "|---|---|---|---|",

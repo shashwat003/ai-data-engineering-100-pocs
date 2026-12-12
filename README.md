@@ -8,7 +8,7 @@ Everything runs locally on synthetic data with no credentials and no paid servic
 
 ## At a glance
 <!-- SUMMARY:START -->
-**101 POCs: 71 full-scope, 30 approved local variants.**
+**101 POCs: 71 full-scope, 30 local variants.**
 
 | Area | POCs | Full / variant | Focus |
 |---|---|---|---|
@@ -99,7 +99,7 @@ flowchart LR
 
 ## Full scope vs local variants
 - **71 full-scope POCs** implement the idea as briefed with the named open-source components actually running locally (DuckDB, dbt, Spark, MLflow, ONNX Runtime, FAISS, Terraform plan/apply against a local mock, OPA, Playwright, ...).
-- **30 approved local variants** replace a service, model or hardware from the brief (a GPU, Hugging Face models, AWS Bedrock/Redshift/EMR/Lambda/Kinesis/Step Functions, Kafka/Debezium, a vision model, ...) with a local or simulated stand-in. The title says so, the README opens with the original brief and what is covered, and the *Evidence status* table labels each claim as real, simulated, mock, modelled or not tested.
+- **30 local variants** replace a service, model or hardware from the brief (a GPU, Hugging Face models, AWS Bedrock/Redshift/EMR/Lambda/Kinesis/Step Functions, Kafka/Debezium, a vision model, ...) with a local or simulated stand-in. The title says so, the README opens with the original brief and what is covered, and the *Evidence status* table labels each claim as real, simulated, mock, modelled or not tested.
 
 Nothing in this repository was run on AWS, a GPU or a hosted model, and no variant's numbers should be quoted as results from the service or model it stands in for.
 
@@ -165,11 +165,11 @@ Heavy POCs (Spark, Terraform with moto, dbt, Dagster, Playwright, PostgreSQL, CD
 ## Testing and CI
 | Workflow | Runs | Scope |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | every push, Python 3.12 and 3.13 | ruff lint and format, fast tests of 75 POCs plus shared libraries, secret scan, MCP interoperability test, light demo smoke, freshness of generated docs |
-| [`heavy.yml`](.github/workflows/heavy.yml) | path-filtered | 20 heavy POCs (Spark, Terraform/moto, dbt, Dagster, Playwright, PostgreSQL, CDK, OPA) plus a separate Airflow job from an exact lock file |
+| [`ci.yml`](.github/workflows/ci.yml) | every push, Python 3.12 and 3.13 | ruff lint and format, fast tests of 76 POCs plus shared libraries, secret scan, MCP interoperability test, light demo smoke, freshness of generated docs |
+| [`heavy.yml`](.github/workflows/heavy.yml) | path-filtered | 24 heavy POCs (Spark, Terraform/moto, dbt, Dagster, Playwright, PostgreSQL, CDK, OPA) plus a separate Airflow job from an exact lock file |
 | [`data-contracts.yml`](.github/workflows/data-contracts.yml), [`ml-pipeline.yml`](.github/workflows/ml-pipeline.yml) | path-filtered | POC 077's contract gate and POC 067's reproducible ML pipeline as real workflows |
 
-Last full verification: 109 local test suites, 1,982 tests passed, 0 failed, 4 skipped (conditional on optional tools or privileges); the GitHub workflows were green on the same code. Details, failures found along the way and how they were fixed: [docs/CI_REPORT.md](docs/CI_REPORT.md). Dependency audit: [docs/DEPENDENCY_AUDIT.md](docs/DEPENDENCY_AUDIT.md).
+Latest fast CI run (commit `2afc4e3`, Python 3.12 and 3.13): 77 suites, 1,543 tests passed, 0 failed, 4 skipped. The heavy tier was last run in full for the first release (28 suites, 483 passed); it runs again whenever a heavy POC changes. Details, failures found along the way and how they were fixed: [docs/CI_REPORT.md](docs/CI_REPORT.md). Dependency audit: [docs/DEPENDENCY_AUDIT.md](docs/DEPENDENCY_AUDIT.md).
 
 ## Catalogue
 <!-- CATALOGUE:START -->
@@ -352,7 +352,7 @@ Reference architectures composed from earlier POCs, and the portfolio tooling it
 | [docs/EVIDENCE.md](docs/EVIDENCE.md) | what each evidence label means; platform-sensitivity note |
 | [docs/CI_REPORT.md](docs/CI_REPORT.md) | test and CI report |
 | [docs/DEPENDENCY_AUDIT.md](docs/DEPENDENCY_AUDIT.md) | `pip-audit` review and hardening log |
-| [docs/RELEASE_SUMMARY.md](docs/RELEASE_SUMMARY.md), [docs/READINESS.md](docs/READINESS.md), [docs/PUBLISHING_CHECKLIST.md](docs/PUBLISHING_CHECKLIST.md) | release summary, limitations, readiness review, publishing checklist |
+| [docs/RELEASE_SUMMARY.md](docs/RELEASE_SUMMARY.md), [docs/READINESS.md](docs/READINESS.md) | portfolio summary and limitations; quality review |
 
 ## Licence
-Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE); third-party packages in [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)). The copyright holder in `NOTICE` is a marked placeholder (`[COPYRIGHT HOLDER - PLACEHOLDER]`) until the owner confirms the correct name.
+Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE); third-party packages in [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)).
